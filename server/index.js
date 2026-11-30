@@ -1,4 +1,4 @@
-require('dotenv').config()
+require('./config/env')
 const mongoose = require('mongoose')
 const app = require('./app')
 

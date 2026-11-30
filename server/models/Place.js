@@ -6,4 +6,6 @@ const placeSchema = new mongoose.Schema({
 	user: {type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true},
 })
 
+placeSchema.index({ user: 1, _id: -1 })
+
 module.exports = mongoose.model('Place', placeSchema)
