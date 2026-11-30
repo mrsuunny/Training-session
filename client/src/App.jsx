@@ -1,30 +1,35 @@
 import {useEffect, useState} from 'react'
+import {api, getToken, setToken, clearToken} from './api'
+
 function App() {
 	const [places, setPlaces] = useState([])
 	const [name, setName] = useState('')
 	const [activity, setActivity] = useState('')
 	const [error, setError] = useState('')
 	const [editingID, setEditingID] = useState(null)
+	const [token, setTokenState] = useState(getToken())
+	const [email, setEmail] = useState('')
+	const [password, setPassword] = useState('')
 
 	useEffect(() => {
-		fetch('http://localhost:5000/api/places')
-			.then((res) => res.json())
-			.then((data) => setPlaces(data))
-	}, [])
+		if (!token) return
+		api('/places').then(({ok, data}) => {
+			if (ok) setPlaces(data.data)
+			else setError(data.message)
+		})
+	}, [token])
 
 	const handleSubmit = (e) => {
 		e.preventDefault()
 		setError('')
 
 		const isEditing = editingID !== null
-		const url = isEditing ? `http://localhost:5000/api/places/${editingID}` : `http://localhost:5000/api/places`
+		const path = isEditing ? `/places/${editingID}` : '/places'
 
-		fetch(url, {
+		api(path, {
 			method: isEditing ? 'PUT' : 'POST',
-			headers: {'Content-Type': 'application/json'},
 			body: JSON.stringify({name, activity})
 		})
-			.then((res) => res.json().then((data) => ({ok: res.ok, data})))
 			.then(({ok, data}) => {
 				if (!ok) {
 					setError(data.message)
@@ -39,21 +44,62 @@ function App() {
 				setName('')
 				setActivity('')
 			})
-			.catch(() => setError('Could Not Reach Server'))
+			.catch(() => setError('Could not reach server'))
 	}
 
 	const handleDelete = (id) => {
-		fetch(`http://localhost:5000/api/places/${id}`, {
-			method: 'DELETE'
-		})
-			.then((res) => res.json())
-			.then(() => {
-				setPlaces(places.filter((place) => place._id !== id))
+		api(`/places/${id}`, {method: 'DELETE'})
+			.then(({ok, data}) => {
+				if (!ok) {
+					setError(data.message)
+					return
+				}
+				setPlaces(places.filter((p) => p._id !== id))
 			})
+			.catch(() => setError('Could not reach server'))
+	}
+
+	const handleLogin = (e) => {
+		e.preventDefault()
+		setError('')
+		api('/auth/login', {
+			method: 'POST',
+			body: JSON.stringify({email, password})
+		})
+			.then(({ok, data}) => {
+				if (ok) {
+					setToken(data.token)
+					setTokenState(data.token)
+					setPassword('')
+				} else {
+					setError(data.message)
+				}
+			})
+			.catch(() => setError('Could not reach server'))
+	}
+
+	const handleLogout = () => {
+		clearToken()
+		setTokenState(null)
+		setPlaces([])
+	}
+
+	if (!token) {
+		return (
+			<>
+				{error && <p style={{color: 'red'}}>{error}</p>}
+				<form onSubmit={handleLogin}>
+					<input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" />
+					<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
+					<button type="submit">Login</button>
+				</form>
+			</>
+		)
 	}
 
 	return (
 		<>
+			<button onClick={handleLogout}>Logout</button>
 			{error && <p style={{color: 'red'}}>{error}</p>}
 			<form onSubmit={handleSubmit}>
 				<input value={name} onChange={(e) => setName(e.target.value)} />
