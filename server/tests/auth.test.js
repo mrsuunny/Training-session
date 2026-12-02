@@ -17,10 +17,8 @@ afterAll(async () => {
 })
 
 describe('POST /api/auth/signup', () => {
-	it('creates a user and does not return the password', async () => {
-		const res = await request(app)
-			.post('/api/auth/signup')
-			.send({ name: 'Ali', email: 'ali@test.com', password: 'Test12345' })
+	it('creates a user and never returns the password', async () => {
+		const res = await request(app).post('/api/auth/signup').send({name: 'Ali', email: 'ali@test.com', password: 'Test12345'})
 
 		expect(res.status).toBe(201)
 		expect(res.body.email).toBe('ali@test.com')
@@ -28,16 +26,14 @@ describe('POST /api/auth/signup', () => {
 	})
 
 	it('rejects duplicate email with 409', async () => {
-		const body = { name: 'Ali', email: 'ali@test.com', password: 'Test12345' }
+		const body = {name: 'ALi', email: 'ali@test.com', password: 'Test12345'}
 		await request(app).post('/api/auth/signup').send(body)
 		const res = await request(app).post('/api/auth/signup').send(body)
 		expect(res.status).toBe(409)
 	})
 
 	it('rejects a short password with 400', async () => {
-		const res = await request(app)
-			.post('/api/auth/signup')
-			.send({ name: 'Ali', email: 'ali@test.com', password: '123' })
+		const res = await request(app).post('/api/auth/signup').send({name: 'Ali', email: 'ali@test.com', password: '123'})
 		expect(res.status).toBe(400)
 	})
 })

@@ -10,7 +10,8 @@ const authLimiter = rateLimit({
     limit: 10,
     standardHeaders: true,
     legacyHeaders: false,
-    message: {message: 'Too many attempst, try again later'}
+    message: {message: 'Too many attempst, try again later'},
+    skip: () => process.env.NODE_ENV === 'test'
 })
 router.post('/signup', authLimiter, validate(signupSchema), signup)
 router.post('/login', authLimiter, validate(loginSchema), login)
